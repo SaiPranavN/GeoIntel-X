@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>geoIntel-x — Email confirmed</title>
+  <style>
+    body{font-family:Inter,system-ui;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#071027;color:#e6eef8}
+    .card{background:#081126;padding:32px;border-radius:14px;max-width:720px;text-align:center;box-shadow:0 12px 40px rgba(2,6,23,0.6)}
+    .muted{color:#9aa4b2;margin-top:10px}
+    .button{display:inline-block;margin-top:18px;padding:10px 16px;border-radius:10px;background:linear-gradient(90deg,#7c3aed,#06b6d4);color:#001;text-decoration:none;font-weight:700}
+    pre{margin-top:12px;color:#cfe;background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;display:inline-block}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Processing confirmation…</h1>
+    <p id="msg" class="muted">Please wait.</p>
+    <a class="button" id="homeLink" href="/">Go to app</a>
+    <div id="debug" class="muted" style="margin-top:12px"></div>
+    <pre id="params" style="display:none"></pre>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+    const SUPABASE_URL = "https://idzjveqskzyasqoldrqe.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlkemp2ZXFza3p5YXNxb2xkcnFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTkxNDczMTAsImV4cCI6MjA3NDcyMzMxMH0.sFH7BGp5mWf5yth-3SweNBpoXLhMpR-3U2FUEiUGe8s";
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function parseHash(h) {
+      if (!h) return {};
+      return Object.fromEntries(new URLSearchParams(h.replace(/^#/, '')));
+    }
+    const params = parseHash(location.hash);
+    const title = document.getElementById('title');
+    const msg = document.getElementById('msg');
+    const debug = document.getElementById('debug');
+    const paramsBox = document.getElementById('params');
+
+    // Show debug info
+    if (location.search || location.hash) {
+      debug.textContent = 'Redirect params detected (for debugging).';
+      paramsBox.style.display = 'block';
+      paramsBox.textContent = 'search: ' + location.search + '\\nfragment: ' + location.hash;
+    }
+
+    // If tokens present in fragment, set session and sign in automatically
+    (async () => {
+      if (params.access_token && params.refresh_token) {
+        try {
+          await supabase.auth.setSession({
+            access_token: params.access_token,
+            refresh_token: params.refresh_token
+          });
+          
+          // --- CHANGED LINES ---
+          title.textContent = 'Email confirmed — you are signed in ✅';
+          msg.textContent = 'Your account is active. You can now use the "Go to app" button.';
+          // The setTimeout redirect line has been removed.
+          // --- END CHANGES ---
+          
+          return;
+        } catch (e) {
+          console.error('auto-login failed', e);
+          title.textContent = 'Email confirmed';
+          msg.textContent = 'Confirmation succeeded but automatic sign-in failed. Please sign in on the app.';
+          return;
+        }
+      } else {
+        // No tokens — just show confirmation message
+        title.textContent = 'Email confirmed ✅';
+        msg.textContent = 'Thank you — your email was verified successfully. You can now sign in to geoIntel-x.';
+      }
+    })();
+  </script>
+</body>
+</html>
